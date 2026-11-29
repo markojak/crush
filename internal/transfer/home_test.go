@@ -6,6 +6,7 @@ import (
 	"database/sql"
 	"os"
 	"path/filepath"
+	"runtime"
 	"testing"
 	"time"
 
@@ -14,6 +15,7 @@ import (
 )
 
 func TestHomeRelAndDestRoot(t *testing.T) {
+	skipOnWindows(t)
 	t.Parallel()
 	mac, linux := "/Users/tai", "/home/tai"
 
@@ -34,6 +36,7 @@ func TestHomeRelAndDestRoot(t *testing.T) {
 }
 
 func TestHomeRelSymlinkedHome(t *testing.T) {
+	skipOnWindows(t)
 	t.Parallel()
 	base := t.TempDir()
 	store := filepath.Join(base, "Volumes", "Store1", "code")
@@ -67,6 +70,7 @@ func TestHomeDirFallsBackWhenHomeMissing(t *testing.T) {
 }
 
 func TestRewriteRowPaths(t *testing.T) {
+	skipOnWindows(t)
 	t.Parallel()
 	s := func(v string) Value { return Value{K: "s", V: v} }
 	rows := []Row{
@@ -126,6 +130,7 @@ func importAt(t *testing.T, buf *bytes.Buffer, home string) (ImportResult, strin
 }
 
 func TestImportMapsHomeRelativeRoot(t *testing.T) {
+	skipOnWindows(t)
 	t.Cleanup(db.ResetPool)
 	srcHome := "/Users/nobody-src"
 	dstHome := t.TempDir()
@@ -144,4 +149,12 @@ func TestImportLegacyManifestKeepsRoot(t *testing.T) {
 	require.Equal(t, root, res.Root, "without root_home_rel the absolute path is kept")
 	require.Equal(t, root, wd)
 	require.Equal(t, root+"/a.go", fp)
+}
+
+// skipOnWindows skips tests built on POSIX home layouts (/Users, /home).
+func skipOnWindows(t *testing.T) {
+	t.Helper()
+	if runtime.GOOS == "windows" {
+		t.Skip("POSIX home paths")
+	}
 }

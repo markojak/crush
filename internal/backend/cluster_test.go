@@ -5,6 +5,7 @@ import (
 	"context"
 	"database/sql"
 	"path/filepath"
+	"runtime"
 	"testing"
 	"time"
 
@@ -145,6 +146,9 @@ func TestImportTransferDBOnlyRegistersWorkspace(t *testing.T) {
 }
 
 func TestTransferMapsRootUnderDestinationHome(t *testing.T) {
+	if runtime.GOOS == "windows" {
+		t.Skip("POSIX home paths")
+	}
 	t.Cleanup(db.ResetPool)
 	ctx := t.Context()
 	b, _ := newTestBackend(t)
